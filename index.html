@@ -57,6 +57,11 @@ h3{font-size:14px;color:var(--hint);font-weight:600;margin-bottom:8px;display:fl
 .filters{display:flex;gap:6px;margin-bottom:12px}
 .filters button{border:none;background:var(--bg);color:var(--text);padding:8px 14px;border-radius:20px;font-size:14px}
 .filters button.on{background:var(--btn);color:var(--btnText)}
+.filters.scroll{overflow-x:auto;scrollbar-width:none}.filters.scroll::-webkit-scrollbar{display:none}.filters.scroll button{white-space:nowrap;flex:none}
+.seg{display:flex;background:var(--bg);border-radius:12px;padding:3px;margin-bottom:12px}.seg button{flex:1;border:none;background:none;color:var(--hint);padding:9px 4px;border-radius:9px;font-size:14px;font-weight:600}.seg button.on{background:var(--btn);color:var(--btnText)}
+.search{margin-bottom:10px;background:var(--bg)}
+textarea{width:100%;padding:12px;border-radius:10px;border:none;background:var(--bg2);color:var(--text);font-size:16px;outline:none;font-family:inherit;resize:vertical;min-height:70px}
+.tel{display:inline-block;margin-top:8px;background:var(--btn);color:var(--btnText);padding:9px 14px;border-radius:10px;text-decoration:none;font-weight:600;font-size:15px}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);display:flex;border-top:1px solid var(--bg2);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav button{flex:1;min-width:0;border:none;background:none;color:var(--hint);padding:8px 0 9px;font-size:10px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button span{font-size:20px}
@@ -155,7 +160,7 @@ input.num.total{font-size:24px;padding:14px;border:2px solid var(--btn)}
   <button data-act="tab" data-t="sale"><span>🛒</span>Savdo</button>
   <button data-act="tab" data-t="exp"><span>💸</span>Rasxod</button>
   <button data-act="tab" data-t="sup"><span>🚚</span>Postavshik</button>
-  <button data-act="tab" data-t="cust"><span>👥</span>Klientlar</button>
+  <button data-act="tab" data-t="cust"><span>👥</span>Mijozlar</button>
   <button data-act="tab" data-t="staff"><span>👔</span>Xodimlar</button>
 </nav>
 
@@ -209,7 +214,7 @@ let SB = null;
 try { SB = window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:false}}); } catch(e){}
 
 let D = { ops:[], sups:[], cust:[], start:{}, vendors:[], staff:[], att:[], bonus:[], dayx:[] };
-let tab = "home", cur = new Date(), supFilter = "open", F = {};
+let tab = "home", cur = new Date(), supFilter = "open", F = {}, custSeg = "org", orgSt = "all", orgKind = "", orgQ = "";
 cur.setDate(1);
 
 /* ================= Yordamchilar ================= */
@@ -323,7 +328,7 @@ const csSet = (k,v) => new Promise(r => CS.setItem(k,v,()=>r()));
 const csDel = keys => new Promise(r => keys.length ? CS.removeItems(keys,()=>r()) : r());
 function normalize(d){
   const r = { ops:d.ops||[], sups:d.sups||[], cust:d.cust||[], start:d.start||{}, vendors:d.vendors||[],
-              staff:d.staff||[], att:d.att||[], bonus:d.bonus||[], dayx:d.dayx||[], staffInit:!!d.staffInit, schedInit:!!d.schedInit, bossInit:!!d.bossInit };
+              staff:d.staff||[], att:d.att||[], bonus:d.bonus||[], dayx:d.dayx||[], orgs:d.orgs||[], staffInit:!!d.staffInit, schedInit:!!d.schedInit, bossInit:!!d.bossInit };
   if (!r.staffInit) {
     const m = "2026-10";
     r.staff = [
@@ -732,7 +737,98 @@ function pStaff(){
   <button class="addbtn ghost" style="background:var(--bg)" data-act="staffNew">+ Xodim qo'shish</button>`;
 }
 
+/* ================= Mijozlar (tashkilotlar bazasi, CRM) ================= */
+const ORGK = [["davlat","🏛 Davlat"],["xususiy","🏢 Xususiy"],["bank","🏦 Bank"],["klinika","🏥 Klinika"],["maktab","🏫 Maktab"],["bogcha","🧸 Bog'cha"],["boshqa","📁 Boshqa"]];
+const ORGS = [["yes","✅ Ishlaydi"],["talk","💬 Gaplashilmoqda"],["no","⏳ Hali ishlamaydi"]];
+const orgKindL = k => (ORGK.find(x=>x[0]===k)||ORGK[6])[1];
+const orgStL = k => (ORGS.find(x=>x[0]===k)||ORGS[2])[1];
+const orgBdg = o => o.status==="yes" ? `<span class="bdg ok">Ishlaydi</span>` : o.status==="talk" ? `<span class="bdg warn">Gaplashilmoqda</span>` : `<span class="bdg">Hali ishlamaydi</span>`;
+const orgLast = o => (o.notes||[]).reduce((m,n)=>n.date>m?n.date:m, "");
 function pCust(){
+  return `<div class="seg"><button class="${custSeg==="org"?"on":""}" data-act="custSeg" data-v="org">🏢 Tashkilotlar</button><button class="${custSeg==="debt"?"on":""}" data-act="custSeg" data-v="debt">🤝 Qarzlar</button></div>`
+    + (custSeg==="org" ? pOrgs() : pDebts());
+}
+function pOrgs(){
+  const all = D.orgs, q = orgQ.toLowerCase();
+  const cnt = st => all.filter(o=>o.status===st).length;
+  const today_ = today();
+  const due = all.filter(o=>o.next && o.next<=today_ && o.status!=="yes").sort((a,b)=>a.next.localeCompare(b.next));
+  const list = all.filter(o=>(orgSt==="all"||o.status===orgSt) && (!orgKind||o.kind===orgKind)
+      && (!q || [o.name,o.phone,o.contact,o.pos].join(" ").toLowerCase().includes(q)))
+    .sort((a,b)=>a.name.localeCompare(b.name));
+  return `
+  <div class="card">
+    <div class="lbl">Tashkilotlar bazasi</div>
+    <div class="big">${all.length} ta</div>
+    <div class="grid">
+      <div class="mini"><small>✅ Ishlaydi</small><b class="green">${cnt("yes")}</b></div>
+      <div class="mini"><small>💬 Gaplashilmoqda</small><b class="orange">${cnt("talk")}</b></div>
+    </div>
+  </div>
+  ${due.length?`<div class="card"><h3><span>📞 Bugun bog'lanish kerak</span></h3>${due.map(o=>`<div class="item" data-act="orgOpen" data-id="${o.id}"><div class="ico">📞</div><div class="mid"><div>${esc(o.name)}</div><small>${o.next<today_?`${fd(o.next)} edi`:"Bugun"}${o.contact?" · "+esc(o.contact):""}</small></div><div class="amt">${esc(o.phone||"")}</div></div>`).join("")}</div>`:""}
+  <button class="addbtn" data-act="orgNew">+ Tashkilot qo'shish</button>
+  <input class="search" id="orgQ" placeholder="🔍 Nomi, telefon yoki ism bo'yicha qidirish" value="${esc(orgQ)}" autocomplete="off">
+  <div class="filters scroll">
+    <button class="${orgSt==="all"?"on":""}" data-act="orgSt" data-v="all">Hammasi (${all.length})</button>
+    ${ORGS.map(([k,l])=>`<button class="${orgSt===k?"on":""}" data-act="orgSt" data-v="${k}">${l} (${cnt(k)})</button>`).join("")}
+  </div>
+  <div class="filters scroll">
+    <button class="${!orgKind?"on":""}" data-act="orgKind" data-v="">Barcha turlar</button>
+    ${ORGK.map(([k,l])=>`<button class="${orgKind===k?"on":""}" data-act="orgKind" data-v="${k}">${l} (${all.filter(o=>o.kind===k).length})</button>`).join("")}
+  </div>
+  <div class="card" id="orgList">
+    ${list.length ? list.map(o=>`
+      <div class="item" data-act="orgOpen" data-id="${o.id}">
+        <div class="ico">${orgKindL(o.kind).split(" ")[0]}</div>
+        <div class="mid"><div>${esc(o.name)}</div><small>${[o.contact&&esc(o.contact)+(o.pos?" ("+esc(o.pos)+")":""), o.phone&&esc(o.phone)].filter(Boolean).join(" · ")||orgKindL(o.kind).split(" ").slice(1).join(" ")}</small>${orgBdg(o)}</div>
+      </div>`).join("") : `<div class="empty">${all.length?"Hech narsa topilmadi":"Hali tashkilot qo'shilmagan"}</div>`}
+  </div>`;
+}
+function orgSheet(id){
+  const o = id ? D.orgs.find(x=>x.id===id) : null;
+  const notes = o ? (o.notes||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id) : [];
+  openSheet(`<h2>${o?esc(o.name):"Yangi tashkilot"}</h2>
+    ${o?`<div class="box">
+      <div class="line"><span>Turi</span><b>${orgKindL(o.kind)}</b></div>
+      <div class="line"><span>Holati</span><b>${orgStL(o.status)}</b></div>
+      ${o.contact?`<div class="line"><span>Mas'ul shaxs</span><b>${esc(o.contact)}${o.pos?" · "+esc(o.pos):""}</b></div>`:""}
+      ${o.phone?`<div class="line"><span>Telefon</span><b>${esc(o.phone)}</b></div>`:""}
+      ${o.next?`<div class="line"><span>Keyingi bog'lanish</span><b class="${o.next<=today()?"red":""}">${fd(o.next)}</b></div>`:""}
+      ${o.note?`<div class="line"><span>${esc(o.note)}</span></div>`:""}
+    </div>
+    ${o.phone?`<a class="tel" href="tel:${esc(o.phone.replace(/[^\d+]/g,""))}">📞 Qo'ng'iroq qilish</a>`:""}
+    <h4>Muloqotlar tarixi</h4>
+    <div class="box">${notes.length?notes.map(n=>`<div class="line"><span>${fd(n.date)} · ${esc(n.text)}</span><button class="x" data-nDel="${n.id}">×</button></div>`).join(""):`<div class="line"><span class="lbl">Hali yozuv yo'q</span></div>`}</div>
+    ${field("Yangi yozuv (nima gaplashildi)", `<textarea id="fNoteNew" placeholder="masalan: direktor bilan gaplashdim, katalog yubordim"></textarea>`)}
+    <button class="addbtn" id="noteAdd" style="margin-top:8px">+ Yozuvni qo'shish</button>
+    <h4>Ma'lumotlarni tahrirlash</h4>`:""}
+    ${field("Tashkilot nomi", textIn("oName", o&&o.name, "masalan: 12-maktab"))}
+    ${field("Turi", chips("okind", ORGK, o?o.kind:"maktab"))}
+    ${field("Biz bilan ishlaydimi?", chips("ost", ORGS, o?o.status:"no"))}
+    ${field("Telefon", `<input id="oPhone" type="tel" inputmode="tel" value="${esc(o&&o.phone||"")}" placeholder="90 123 45 67" autocomplete="off">`)}
+    ${field("Kimning raqami (ism)", textIn("oContact", o&&o.contact, "masalan: Dilshod aka"))}
+    ${field("Lavozimi", textIn("oPos", o&&o.pos, "masalan: direktor, zavxoz, buxgalter"))}
+    ${field("Keyingi bog'lanish sanasi", `<input id="oNext" type="date" value="${o&&o.next||""}">`)}
+    ${field("Izoh", textIn("oNote", o&&o.note, "ixtiyoriy"))}
+    ${actions(!!o)}`);
+  if (o) {
+    $("noteAdd").onclick = () => { const t=$("fNoteNew").value.trim(); if (!t) return bad("fNoteNew");
+      o.notes = o.notes||[]; o.notes.push({id:uid(), date:today(), text:t}); done(true); orgSheet(o.id); };
+    $("sheet").querySelectorAll("[data-nDel]").forEach(b=>b.onclick=()=>ask("Yozuvni o'chirasizmi?",()=>{
+      o.notes = o.notes.filter(n=>n.id!==+b.dataset.ndel); done(true); orgSheet(o.id); }));
+  }
+  bind(()=>{
+    const name = $("oName").value.trim(); if (!name) return bad("oName");
+    const k = name.toLowerCase().replace(/\s+/g," ");
+    if (D.orgs.some(x=>x!==o && x.name.toLowerCase().replace(/\s+/g," ")===k)) { bad("oName"); return alertMsg("Bu nomli tashkilot bazada bor."); }
+    const r = o || {id:uid(), notes:[], created:today()};
+    Object.assign(r, {name, kind:F.okind, status:F.ost, phone:$("oPhone").value.trim(), contact:$("oContact").value.trim(),
+      pos:$("oPos").value.trim(), next:$("oNext").value||"", note:$("oNote").value.trim()});
+    if (!o) D.orgs.push(r);
+    done();
+  }, ()=>{ D.orgs = D.orgs.filter(x=>x!==o); });
+}
+function pDebts(){
   const list = custList();
   const owe = list.filter(c=>c.bal>0);
   return `
@@ -1395,6 +1491,7 @@ function custSheet(name){
 
 /* ================= Hodisalar ================= */
 document.addEventListener("input", e=>{
+  if (e.target.id==="orgQ") { orgQ = e.target.value; const pos=e.target.selectionStart; render(); const q=$("orgQ"); q.focus(); q.setSelectionRange(pos,pos); return; }
   if (e.target.classList.contains("num")) {
     const d = e.target.value.replace(/\D/g,"").slice(0,13);
     e.target.value = d ? fmt(+d) : "";
@@ -1422,6 +1519,11 @@ document.addEventListener("click", e=>{
   else if (a==="supNew") supNewSheet();
   else if (a==="supOpen") supSheet(id);
   else if (a==="supF") { supFilter = el.dataset.v; render(); }
+  else if (a==="custSeg") { custSeg = el.dataset.v; render(); }
+  else if (a==="orgSt") { orgSt = el.dataset.v; render(); }
+  else if (a==="orgKind") { orgKind = el.dataset.v; render(); }
+  else if (a==="orgNew") orgSheet();
+  else if (a==="orgOpen") orgSheet(id);
   else if (a==="vendNew") vendSheet();
   else if (a==="vendOpen") vendSheet(id);
   else if (a==="custNew") custSheet();
@@ -1441,7 +1543,7 @@ $("viewer").addEventListener("click", ()=>$("viewer").classList.remove("show"));
 
 /* barcha oynalarni "orqaga" tarixiga ulash */
 const _wrap = (name, fn) => (...args) => { pendingOpener = {key: name+JSON.stringify(args), fn, args}; return fn(...args); };
-["saleSheet","expSheet","trSheet","startSheet","supNewSheet","supSheet","vendSheet","staffSheet","staffPaySheet","exSheet","attSheet","custSheet"]
+["saleSheet","expSheet","trSheet","startSheet","supNewSheet","supSheet","vendSheet","staffSheet","staffPaySheet","exSheet","attSheet","custSheet","orgSheet"]
   .forEach(n => { window[n] = _wrap(n, window[n]); });
 if (tg && tg.BackButton) tg.BackButton.onClick(goBack);
 $("backBtn").addEventListener("click", goBack);

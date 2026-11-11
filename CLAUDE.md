@@ -30,7 +30,12 @@ Opened from the owner's Telegram bot via BotFather → Menu Button → that URL.
   Kassa closing rows of type "🚚 Postavshikka" (`__sup`) become exp ops `{cat:"Postavshikka", vendor, saleId, smena}` applied via `applyPay` (unapplied on edit/delete).
 - Supplier deliveries (date, amount, credit days → due date, "N kun qoldi / o'tib ketdi"),
   partial payments, invoice photos; saved supplier list (`D.vendors`) to pick from.
-- **Klientlar** — customer debts (`type:"debt"`) and repayments (`type:"pay"`); "Oxirgi yozuvlar" list (last 30 entries).
+- **Mijozlar** (nav tab `cust`) — segment switch (`custSeg`): "🏢 Tashkilotlar" (`pOrgs`, default) and "🤝 Qarzlar" (`pDebts`, the old Klientlar page).
+  Tashkilotlar = organizations CRM `D.orgs` `{id, name, kind (davlat|xususiy|bank|klinika|maktab|bogcha|boshqa), status (yes|talk|no),
+  phone, contact, pos, next (next contact date), note, notes:[{id,date,text}], created}`; search `orgQ`, filters `orgSt`/`orgKind`,
+  "Bugun bog'lanish kerak" list (next ≤ today, status ≠ yes); `orgSheet(id)` = card + call button + contact log + edit.
+  1C data is NOT in this app (rule: CRM only reads 1C; 1C analysis stays out of this public repo).
+- **Klientlar (Qarzlar segment)** — customer debts (`type:"debt"`) and repayments (`type:"pay"`); "Oxirgi yozuvlar" list (last 30 entries).
 - **Xodimlar** — staff (`D.staff`: salary, payDay, hasBonus, start time, since, active), monthly bonus (`D.bonus`),
   salary/advance payments = expense ops `{cat:"Oylik", staffId, ptype:"avans"|"oylik", month:"YYYY-MM"}`
   (month = whose salary it is; salary of month M is due on payDay of M+1), attendance `D.att` `{staffId, date, in, out}`
@@ -40,7 +45,7 @@ Opened from the owner's Telegram bot via BotFather → Menu Button → that URL.
   Stats: planned days, came, absent dates, worked on day off, late (in > start), early (out < end), hours.
 
 ## Data
-One object `D = {ops, sups, cust, start, vendors, staff, bonus, att, dayx}`:
+One object `D = {ops, sups, cust, start, vendors, staff, bonus, att, dayx, orgs}`:
 - `ops`: `{kind:"sale", date, smena?, total?, naqd, humo, uzcard, karta, bank}`, `{kind:"exp", cat, acc, amount, vendor?}`, `{kind:"tr", acc, to, amount}`
 - `sups`: deliveries `{sup, amount, date, days, photos:[path], pays:[{amount, acc, date, op?}]}`.
   A pay with `op` belongs to an expense op (counted once, via the op, in `balances()`).
