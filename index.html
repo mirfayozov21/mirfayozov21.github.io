@@ -469,6 +469,10 @@ function attStats(st, m){
   }
   return {days:xs.length, mins, late, early, offWork, planned, absent, list:xs};
 }
+/* lavozim: rahbar uchun role, boshqalar uchun pos */
+const POS = ["Sotuvchi","Kassir","Katta sotuvchi","Omborchi","Menejer","Kuryer","Farrosh"];
+const posOf = st => st.pos || st.role || "";
+const posBdg = st => posOf(st) ? ` <span class="bdg">${esc(posOf(st))}</span>` : "";
 const schedText = st => `${st.start&&st.end?`${st.start}–${st.end}`:"ish vaqti belgilanmagan"}${hasOff(st)?` · dam: ${WD[+st.dayOff].toLowerCase()}`:""}`;
 
 function vendorStats(){
@@ -725,7 +729,7 @@ function pStaff(){
         : !a.out ? `<button class="tbtn out" data-act="attOut" data-id="${st.id}">Ketdi</button>` : "";
       const late = a && isLate(st,a), early = a && isEarly(st,a), work = plannedWork(st,t);
       return `<div class="att">
-        <div class="mid" data-act="attEdit" data-id="${st.id}" data-d="${t}"><div>${esc(st.name)} ${work?"":`<span class="bdg">🌴 dam olish kuni</span>`}</div>
+        <div class="mid" data-act="attEdit" data-id="${st.id}" data-d="${t}"><div>${esc(st.name)}${posBdg(st)} ${work?"":`<span class="bdg">🌴 dam olish kuni</span>`}</div>
           <small>${a ? `Keldi ${a.in}${late?` <span class="red">(kechikdi)</span>`:""}${a.out?` · Ketdi ${a.out}${early?` <span class="red">(erta)</span>`:""}`:""}` : (work?`Hali kelmadi · ${st.start||""}${st.end?"–"+st.end:""}`:"Bugun ishlamaydi")}</small></div>
         ${btn}</div>`; }).join("") : `<div class="empty">Xodim yo'q</div>`}
   </div>
@@ -736,13 +740,13 @@ function pStaff(){
       if (!st.salary && st.role) { const got = sum(D.ops.filter(o=>o.kind==="exp"&&o.staffId===st.id&&o.date.startsWith(m)),o=>o.amount); return `
       <div class="item" data-act="staffOpen" data-id="${st.id}" data-m="${m}">
         <div class="ico">⭐</div>
-        <div class="mid"><div>${esc(st.name)} <span class="bdg">${esc(st.role)}</span></div><small>Shu oy kassadan olgan pullari</small></div>
+        <div class="mid"><div>${esc(st.name)}${posBdg(st)}</div><small>Shu oy kassadan olgan pullari</small></div>
         <div class="amt">${fmt(got)}<small>olindi</small></div>
       </div>`; }
       return `
       <div class="item" data-act="staffOpen" data-id="${st.id}" data-m="${m}">
         <div class="ico">👔</div>
-        <div class="mid"><div>${esc(st.name)}</div>
+        <div class="mid"><div>${esc(st.name)}${posBdg(st)}</div>
           <small>Oylik ${fmt(st.salary)}${st.hasBonus?` + bonus ${fmt(i.bonus)}`:""} · berildi ${fmt(i.paid)}</small>${salaryBadge(i,m)}</div>
         <div class="amt ${i.rem>0?"red":"green"}">${i.rem>0?fmt(i.rem):i.rem<0?"+"+fmt(-i.rem):"0"}<small>qoldi</small></div>
       </div>`; }).join("")}
@@ -766,7 +770,7 @@ function pStaff(){
       <small class="${a.absent.length?"red":"lbl"}">${a.absent.length} kelmadi</small> · <small class="${a.late?"red":"lbl"}">${a.late} kech</small> · <small class="${a.early?"red":"lbl"}">${a.early} erta</small></span></div>`; }).join("")}
   </div>
   ${gone.length?`<div class="card"><h3><span>Ishdan ketganlar · tarixi saqlangan</span></h3>${gone.map(st=>`<div class="item" data-act="staffOpen" data-id="${st.id}" data-m="${m}">
-    <div class="ico">👤</div><div class="mid"><div>${esc(st.name)}</div><small>${staffPays(st.id).length} ta to'lov tarixi</small></div><span class="go">›</span></div>`).join("")}</div>`:""}`;
+    <div class="ico">👤</div><div class="mid"><div>${esc(st.name)}${posBdg(st)}</div><small>${staffPays(st.id).length} ta to'lov tarixi</small></div><span class="go">›</span></div>`).join("")}</div>`:""}`;
 }
 
 /* ================= Mijozlar (tashkilotlar bazasi, CRM) ================= */
@@ -997,7 +1001,7 @@ function saleSheet(id, sm, d0){
       <select class="xc">${(XOPT.some(c=>c[0]===x.cat)?XOPT:XOPT.concat([[x.cat,x.cat]])).map(([v,l])=>`<option value="${esc(v)}" ${v===x.cat?"selected":""}>${esc(l)}</option>`).join("")}</select>
       <input class="num" inputmode="numeric" placeholder="summa" value="${x.amount?fmt(x.amount):""}">
       <button type="button" class="x" data-xdel="${i}">×</button>
-      ${isSt?`<select class="xs"><option value="">— xodimni tanlang —</option>${staffOpts().map(st=>`<option value="${st.id}" ${st.id===x.staffId?"selected":""}>${esc(st.name)}</option>`).join("")}</select>`:""}
+      ${isSt?`<select class="xs"><option value="">— xodimni tanlang —</option>${staffOpts().map(st=>`<option value="${st.id}" ${st.id===x.staffId?"selected":""}>${esc(st.name)}${posOf(st)?" · "+esc(posOf(st)):""}</option>`).join("")}</select>`:""}
       ${isV?`<select class="xv"><option value="">— yetkazib beruvchini tanlang —</option>${vendOpts(x.vendor).map(y=>`<option value="${esc(y.v.name)}" ${vkey(y.v.name)===vkey(x.vendor)?"selected":""}>${esc(y.v.name)} · qarz ${fmt(y.d)}</option>`).join("")}</select>`:""}
       ${isQ?`<input class="xk" list="xCustList" placeholder="klient ismi yoki telefoni" value="${esc(x.cust||"")}" autocomplete="off">`:""}
       ${isQ?"":`<select class="xa">${accs().map(k=>`<option value="${k}" ${k===(x.acc||"naqd")?"selected":""}>${ACC[k].replace("Umumiy bank hisobi","Bank hisobi")}</option>`).join("")}</select>`}
@@ -1412,8 +1416,9 @@ function staffSheet(id, m){
   const hist = st && (staffPays(st.id).length || D.att.some(a=>a.staffId===st.id));
   if (st && st.active===false) body = `<div class="box"><div class="line"><span>Holati</span><b class="red">Ishdan ketgan</b></div></div>
     <div class="actions"><button class="save" id="backWork">↩ Ishga qaytarish</button></div>` + body;
-  openSheet(`<h2>${st?esc(st.name):"Yangi xodim"}</h2>${body}
+  openSheet(`<h2>${st?esc(st.name):"Yangi xodim"}</h2>${st&&posOf(st)?`<div class="lbl" style="margin:-2px 0 6px">${esc(posOf(st))}</div>`:""}${body}
     ${field("Ismi", textIn("sName", st?st.name:"", "ism"))}
+    ${st&&st.role?"":field("Lavozimi", textIn("sPos", st?st.pos:"", "masalan: Sotuvchi") + `<div class="chips" style="margin-top:6px">${POS.map(x=>`<button type="button" data-pos="${esc(x)}">${esc(x)}</button>`).join("")}</div>`)}
     ${field("Oylik (so'm)", numIn("sSalary", st&&st.salary))}
     ${field("Oylik har oyning nechanchi sanasigacha beriladi", `<input id="sDay" inputmode="numeric" value="${st?st.payDay:5}">`)}
     ${field("Bonus oladimi", chips("hasBonus", [["1","Ha"],["0","Yo'q"]], st&&st.hasBonus?"1":"0"))}
@@ -1424,6 +1429,7 @@ function staffSheet(id, m){
     ${actions(!!st)}
     ${st?`<div class="lbl" style="text-align:center">${hist?(st.active===false?"Butunlay o'chirilsa, unga berilgan pullar Rasxodda qoladi":"To'lov va davomat tarixi saqlanadi, xodim ro'yxatdan chiqadi"):"Xodim butunlay o'chiriladi"}</div>`:""}`);
   if ($("delBtn")) $("delBtn").textContent = hist && st.active!==false ? "Ishdan ketdi (ro'yxatdan chiqarish)" : "Xodimni o'chirish";
+  $("sheet").querySelectorAll("[data-pos]").forEach(b=>b.onclick=()=>{ $("sPos").value = b.dataset.pos; });
   if ($("backWork")) $("backWork").onclick = ()=>{ st.active = true; done(); };
   if (st) {
     if ($("bonusIn")) $("bonusIn").addEventListener("change", ()=>{ setBonus(st.id, m, num("bonusIn")); save(); render(); staffSheet(st.id, m); });
@@ -1434,7 +1440,7 @@ function staffSheet(id, m){
   }
   bind(()=>{
     const name = $("sName").value.trim(); if (!name) return bad("sName");
-    const r = {name, salary:num("sSalary"), payDay:Math.min(31,Math.max(1,num("sDay")||5)), hasBonus:F.hasBonus==="1", start:$("sStart").value, end:$("sEnd").value, dayOff:F.dayOff===""?"":+F.dayOff, phone:$("sPhone").value.trim()};
+    const r = {name, pos:$("sPos")?$("sPos").value.trim():(st&&st.pos)||"", salary:num("sSalary"), payDay:Math.min(31,Math.max(1,num("sDay")||5)), hasBonus:F.hasBonus==="1", start:$("sStart").value, end:$("sEnd").value, dayOff:F.dayOff===""?"":+F.dayOff, phone:$("sPhone").value.trim()};
     if (st) { Object.assign(st, r); if (st.hasBonus && $("bonusIn")) setBonus(st.id, m, num("bonusIn")); }
     else D.staff.push({id:uid(), since:monthKey(new Date()), trackFrom:today(), active:true, ...r});
     done();
