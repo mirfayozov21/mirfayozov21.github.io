@@ -10,6 +10,13 @@ Live at https://mirfayozov21.github.io (GitHub Pages, deploys automatically from
 Opened from the owner's Telegram bot via BotFather → Menu Button → that URL.
 
 ## Features (bottom nav tabs)
+Nav (Dec 2026 redesign): 4 tabs — Asosiy (`home`), Kassa (`sale`), Yetkazib beruvchi (`sup`), Boshqa (`more`, `pMore`: menu to `exp`, `cust` org/debt via `moreCust`, `staff`, startBal).
+`exp`/`cust`/`staff` highlight Boshqa; back from them returns to Boshqa. UI says "Yetkazib beruvchi" (not "Postavshik"); data value `SUPCAT="Postavshikka"` is unchanged.
+Home = last closed day (`saleSplit(xs,true)`) + `unclosed()` warnings for the last 3 days (tap → `saleSheet(null, smena, date)`) + "Kassani yopish"; one "Diqqat" card (supplier due, salary, orgs to call); "Pulimiz" (balances, supplier debt, customer debt).
+Kassa form = 3 steps (umumiy savdo; kartalar va bank in a 2×2 grid; kassadan chiqimlar).
+Suppliers: "+ Yangi yetkazib beruvchi" always on the list; delete allowed only with zero debt — with history sets `v.hidden=true` (kept so `normalize()` doesn't recreate it; unhidden on a new delivery), without history removes it.
+Staff: "+ Xodim qo'shish" on top; delete = "Ishdan ketdi" (`active:false`, history kept) if history exists, else full delete; "Ishdan ketganlar" list with "Ishga qaytarish".
+Older per-tab notes below still describe each section's logic.
 - **Asosiy** — total supplier debt card on top (tap → Postavshik), today's sales by payment method, account balances, supplier payment warnings, debts, month summary.
 - **Savdo** — sales per cash shift (`smena`: 1 = 08:00–18:00, 2 = 18:00–23:00; old entries have none).
   "Kassani yopish" form order: umumiy savdo (`total`) → humo → uzcard → hisob raqam (`bank`) → karta; `naqd` = total − those (auto).
