@@ -579,6 +579,23 @@ function pHome(){
   </div>`;
 }
 
+/* hammasini o'chirish: avval shu telefonga nusxa saqlanadi (qaytarish uchun) */
+const BK = "dokon_v2_backup";
+const hasBackup = () => { try { return !!localStorage.getItem(BK); } catch(e){ return false; } };
+function wipeAll(){
+  ask("Barcha ma'lumotlar o'chiriladi: savdo, rasxod, qarzlar, yetkazib beruvchilar, xodimlar, tashkilotlar. Davom etasizmi?", ()=>
+    ask("Rostdan ham hammasini o'chiraymi? Buni ortga qaytarish faqat shu telefonda mumkin bo'ladi.", ()=>{
+      try { localStorage.setItem(BK, JSON.stringify(D)); } catch(e){}
+      D = normalize({staffInit:true, schedInit:true});
+      tabHist = []; tab = "home"; done(); alertMsg("Barcha ma'lumotlar o'chirildi.");
+    }));
+}
+function restoreAll(){
+  ask("O'chirilgan ma'lumotlarni qaytaraymi? Hozirgi ma'lumotlar ularning o'rniga yoziladi.", ()=>{
+    try { D = normalize(JSON.parse(localStorage.getItem(BK))); localStorage.removeItem(BK); } catch(e){ return alertMsg("Nusxa topilmadi."); }
+    done(); alertMsg("Ma'lumotlar qaytarildi.");
+  });
+}
 function pMore(){
   const mk = monthKey(new Date());
   const mExp = sum(D.ops.filter(o=>o.kind==="exp"&&o.cat!==SUPCAT&&o.date.startsWith(mk)), o=>o.amount);
@@ -596,6 +613,8 @@ function pMore(){
   </div>
   <div class="card menu">
     ${row("startBal","⚙️","var(--bg2)","Sozlamalar","Boshlang'ich qoldiq")}
+    ${hasBackup()?row("restoreAll","↩️","rgba(42,139,242,.12)","O'chirilgan ma'lumotlarni qaytarish","Shu telefonda saqlangan nusxadan"):""}
+    ${row("wipeAll","🗑","rgba(229,72,77,.12)",`<span class="red">Barcha ma'lumotlarni o'chirish</span>`,"Savdo, rasxod, qarzlar, yetkazib beruvchilar, xodimlar")}
   </div>`;
 }
 
@@ -1545,6 +1564,8 @@ document.addEventListener("click", e=>{
   else if (a==="trNew") trSheet();
   else if (a==="trEdit") trSheet(id);
   else if (a==="startBal") startSheet();
+  else if (a==="wipeAll") wipeAll();
+  else if (a==="restoreAll") restoreAll();
   else if (a==="supNew") supNewSheet();
   else if (a==="supOpen") supSheet(id);
   else if (a==="supF") { supFilter = el.dataset.v; render(); }

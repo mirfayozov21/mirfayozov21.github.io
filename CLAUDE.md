@@ -16,6 +16,7 @@ Home = last closed day (`saleSplit(xs,true)`) + `unclosed()` warnings for the la
 Kassa form = 3 steps (umumiy savdo; kartalar va bank in a 2×2 grid; kassadan chiqimlar).
 Suppliers: "+ Yangi yetkazib beruvchi" always on the list; delete allowed only with zero debt — with history sets `v.hidden=true` (kept so `normalize()` doesn't recreate it; unhidden on a new delivery), without history removes it.
 Staff: "+ Xodim qo'shish" on top; delete = "Ishdan ketdi" (`active:false`, history kept) if history exists, else full delete; "Ishdan ketganlar" list with "Ishga qaytarish".
+Boshqa also has "Barcha ma'lumotlarni o'chirish" (`wipeAll`, double confirm; keeps a copy in localStorage `dokon_v2_backup`, restorable on that device via `restoreAll`; owner "Rahbar" is re-seeded).
 Older per-tab notes below still describe each section's logic.
 - **Asosiy** — total supplier debt card on top (tap → Postavshik), today's sales by payment method, account balances, supplier payment warnings, debts, month summary.
 - **Savdo** — sales per cash shift (`smena`: 1 = 08:00–18:00, 2 = 18:00–23:00; old entries have none).
