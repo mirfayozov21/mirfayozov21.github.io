@@ -83,6 +83,12 @@ Kredit (`D.loans` `{total, monthly, day, cur, pays}`; pays with `pre:true` = pai
 optional `sched:[{date, prin, int}]` = bank schedule with different amounts/dates, see `schedInfo()`; one-time seeded loans are
 recorded in `D.seeds` so they are never re-added after the user deletes them; seeds: `ixtiyor-2026`, `agrobank-mikroqarz-2026`, `avo-bank-2026`, `tbc-bank-2026`, `xalq-bank-2026` (+ fix `xalq-bank-2026-v2`)).
   A loan with `monthly:0` and no `sched` is a simple balance ("Grafiksiz"): no due date/warnings, payments just reduce it.
+Dec 2026 redesign (dark green/cream/gold, Manrope; no bottom nav): pages `home` (dashboard: gold balance card = all accounts in UZS,
+warnings, "Jami qolgan qarz" 6-month line from `oweAt()`, "Pul oqimi" sankey from `flowData()`, loan tickets, debts) and `hist` (Tarix, all
+events from `events()`). Header buttons: Tarix, ⋯ (`moreSheet`: accounts, qarz berdim, loanSheet, trSheet, chiqim, rate).
+Kirim (`opSheet` inc) REQUIRES a note (where the money came from). `paySheet` pays any open loan or took-debt from an account (pays may carry `note`).
+`borrowSheet` (Qarz olish): person → debt `{dir:"took", dest, note}`; bank → loan `{dest, note, got}`; `dest` = dokon|balans|shaxsiy|boshqa,
+only `balans` touches accounts (debt.acc, or an inc op `{cat:"Kredit", loan:id}` for bank loans). Note is required.
 `D = {accs, ops, debts, loans, rate}`; storage keys are separate from the shop app: localStorage `shaxsiy_v1`,
 CloudStorage `p0..pN` + `pn`. Do not share code paths/keys between the two apps.
 
