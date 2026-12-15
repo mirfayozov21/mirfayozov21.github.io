@@ -326,7 +326,33 @@ function seedXalq(){
   D.seeds.push(XALQ_FIX);
   return true;
 }
+/* Bir martalik: barcha kreditlarning 2026-dekabr to'lovlari ilovadan tashqari to'langan (egasi aytdi, 15.12.2026) */
+const DEC_FIX = "dekabr-2026-tolandi";
+function fixDec(){
+  if (D.seeds.includes(DEC_FIX)) return false;
+  const mk = "2026-12", note = "Dekabr to'lovi (ilovadan tashqari to'langan)";
+  D.loans.forEach(l=>{
+    const paid = sum(l.pays,p=>p.amount), rem = r2(l.total-paid);
+    if (rem<=0) return;
+    if (l.sched) {
+      const rows = l.sched.filter(s=>s.date<=mk+"-31");
+      if (!rows.length) return;
+      const need = r2(Math.min(rem, sum(rows,s=>s.prin+s.int) - paid));
+      if (need>0.5) l.pays.push({id:uid(), amount:need, acc:null, date:rows[rows.length-1].date, note});
+    } else if (l.monthly) {
+      const got = sum(l.pays.filter(p=>p.date.startsWith(mk)), p=>p.amount);
+      const need = Math.min(rem, l.monthly - got);
+      if (need>0.5) l.pays.push({id:uid(), amount:need, acc:null, date:mk+"-"+String(Math.min(l.day||1,31)).padStart(2,"0"), note});
+    }
+  });
+  D.seeds.push(DEC_FIX);
+  return true;
+}
 function seedLoans(){
+  seedLoans2();
+  if (fixDec()) { save(); render(); }
+}
+function seedLoans2(){
   if (seedXalq()) { save(); render(); }
   if (seedTbc()) { save(); render(); }
   if (seedAvo()) { save(); render(); }
@@ -603,7 +629,7 @@ function events(){
   });
   D.loans.forEach(l=>{
     if (l.dest) E.push({t:"debt", date:l.start, id:l.id, title:l.name+" — kredit olindi", sum:money(l.got||l.total,l.cur), note:l.note, meta:"→ "+DEST[l.dest][0], act:"loanOpen", aid:l.id, ic:"swap", dark:true});
-    l.pays.filter(p=>!p.pre).forEach(p=>E.push({t:"pay", date:p.date, id:p.id, title:l.name, sum:"− "+money(p.amount,l.cur), note:p.note, meta:"Kredit to'lovi"+(p.acc?" · "+accName(p.acc):""), act:"loanOpen", aid:l.id, ic:"up"}));
+    l.pays.filter(p=>!p.pre).forEach(p=>E.push({t:"pay", date:p.date, id:p.id, title:l.name, sum:"− "+money(p.amount,l.cur), note:p.note, meta:"Kredit to'lovi"+(p.acc?" · "+accName(p.acc):" · ilovadan tashqari"), act:"loanOpen", aid:l.id, ic:"up"}));
   });
   return E.sort((a,b)=>b.date.localeCompare(a.date) || b.id-a.id);
 }
@@ -888,7 +914,7 @@ function rateSheet(){
 
 /* --- Qarz (bitta) --- */
 function payList(pays, cur){
-  return `<div class="box">${pays.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(p=>`<div class="line"><span>${fd(p.date)} · ${p.pre?"oldin to'langan":esc(accName(p.acc))}${p.note?`<br><small style="color:var(--soft)">“${esc(p.note)}”</small>`:""}</span><span style="display:flex;align-items:center"><b>${money(p.amount,cur)}</b><button class="x" data-pdel="${p.id}" aria-label="O'chirish">×</button></span></div>`).join("")}</div>`;
+  return `<div class="box">${pays.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(p=>`<div class="line"><span>${fd(p.date)} · ${p.pre?"oldin to'langan":p.acc==null?"ilovadan tashqari":esc(accName(p.acc))}${p.note?`<br><small style="color:var(--soft)">“${esc(p.note)}”</small>`:""}</span><span style="display:flex;align-items:center"><b>${money(p.amount,cur)}</b><button class="x" data-pdel="${p.id}" aria-label="O'chirish">×</button></span></div>`).join("")}</div>`;
 }
 function debtSheet(id, dir){
   const x = id ? D.debts.find(d=>d.id===id) : null;

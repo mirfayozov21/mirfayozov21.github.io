@@ -81,7 +81,7 @@ Tabs: Asosiy (accounts in UZS/USD, net worth via `D.rate`), Kirim-chiqim (`kind:
 different currencies stores `amountTo` and updates `D.rate`), Qarzlar (`D.debts` `{dir:"gave"|"took", cur, amount, acc?, due, pays}`),
 Kredit (`D.loans` `{total, monthly, day, cur, pays}`; pays with `pre:true` = paid before tracking, no account;
 optional `sched:[{date, prin, int}]` = bank schedule with different amounts/dates, see `schedInfo()`; one-time seeded loans are
-recorded in `D.seeds` so they are never re-added after the user deletes them; seeds: `ixtiyor-2026`, `agrobank-mikroqarz-2026`, `avo-bank-2026`, `tbc-bank-2026`, `xalq-bank-2026` (+ fix `xalq-bank-2026-v2`)).
+recorded in `D.seeds` so they are never re-added after the user deletes them; seeds: `ixtiyor-2026`, `agrobank-mikroqarz-2026`, `avo-bank-2026`, `tbc-bank-2026`, `xalq-bank-2026` (+ fix `xalq-bank-2026-v2`, and `dekabr-2026-tolandi` = `fixDec()`: every loan's schedule/monthly payment up to Dec 2026 marked paid via a pay `{acc:null, note}` = "ilovadan tashqari")).
   A loan with `monthly:0` and no `sched` is a simple balance ("Grafiksiz"): no due date/warnings, payments just reduce it.
 Dec 2026 redesign (dark green/cream/gold, Manrope; no bottom nav): pages `home` (dashboard: gold balance card = all accounts in UZS,
 warnings, "Jami qolgan qarz" 6-month line from `oweAt()`, "Pul oqimi" sankey from `flowData()`, loan tickets, debts) and `hist` (Tarix, all
